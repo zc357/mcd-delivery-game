@@ -425,6 +425,43 @@
       .grid{grid-template-columns:1fr}
       .map{height: 330px}
     }
+    /* ===== Mobile D-Pad ===== */
+.dpad{
+  position:absolute;
+  left:14px;
+  bottom:14px;
+  width:148px;
+  height:148px;
+  display:none; /* default hidden (desktop) */
+  z-index:9;
+  user-select:none;
+  -webkit-user-select:none;
+  touch-action:none;
+}
+.dpad-btn{
+  position:absolute;
+  width:54px;height:54px;
+  border-radius:18px;
+  border:1px solid rgba(0,0,0,.14);
+  background: rgba(255,255,255,.92);
+  box-shadow: 0 10px 22px rgba(0,0,0,.14);
+  font-weight:1000;
+  font-size:18px;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition: transform .05s ease, filter .12s ease;
+}
+.dpad-btn:active{ transform: translateY(1px); filter: brightness(.96); }
+.dpad-btn.up{ left:47px; top:0; }
+.dpad-btn.down{ left:47px; bottom:0; }
+.dpad-btn.left{ left:0; top:47px; }
+.dpad-btn.right{ right:0; top:47px; }
+
+/* show only on touch / small screens */
+@media (max-width: 860px){
+  .dpad{ display:block; }
+}
+
   </style>
 </head>
 <body>
@@ -575,6 +612,14 @@
 
             <div class="car" id="car" aria-label="外送車">🚗</div>
             <div id="obstaclesLayer"></div>
+
+            <!-- Mobile D-Pad (touch) -->
+  <div class="dpad" id="dpad" aria-label="Mobile controls">
+    <button class="dpad-btn up" data-dir="up" aria-label="Up">▲</button>
+    <button class="dpad-btn left" data-dir="left" aria-label="Left">◀</button>
+    <button class="dpad-btn right" data-dir="right" aria-label="Right">▶</button>
+    <button class="dpad-btn down" data-dir="down" aria-label="Down">▼</button>
+  </div>
           </div>
 
           <div class="tip">
@@ -1288,6 +1333,94 @@
     setPill("待機中", "normal");
     updateUI();
     renderCar();
+ // ===== Mobile D-Pad: press-and-hold continuous move =====
+(function(){
+  const dpad = document.getElementById("dpad");
+  if(!dpad) return;
+
+  let holdTimer = null;
+  let holdDir = null;
+
+  // Move one step using the same rules as keyboard (respect red light / rain / collision / arrival)
+  function moveOnce(dir){
+    if(!game.drivingEnabled) return;
+    if(game.state !== State.DRIVING) return;
+
+    refreshMovementEffects();
+
+    const now = Date.now();
+    if(game.eventLockUntil && now < game.eventLockUntil){
+      toast("🚦 等待紅燈…", "暫停移動中");
+      return;
+    }
+
+    let moved = false;
+    const step = game.step;
+
+    if(dir === "up"){ game.carY -= step; moved = true; }
+    if(dir === "down"){ game.carY += step; moved = true; }
+    if(dir === "left"){ game.carX -= step; moved = true; }
+    if(dir === "right"){ game.carX += step; moved = true; }
+
+    if(moved){
+      clampCar();
+      renderCar();
+
+      if(checkCollision()) return;
+
+      if(isInsideHome()){
+        arrived();
+      }
+
+      updateUI();
+    }
+  }
+
+  function startHold(dir){
+    stopHold();
+    holdDir = dir;
+
+    // immediate move once
+    moveOnce(dir);
+
+    // then repeat while holding
+    holdTimer = setInterval(() => {
+      moveOnce(dir);
+    }, 110); // repeat speed (smaller = faster). try 110~150
+  }
+
+  function stopHold(){
+    if(holdTimer){
+      clearInterval(holdTimer);
+      holdTimer = null;
+    }
+    holdDir = null;
+  }
+
+  // Use pointer events so it works on touch + mouse
+  dpad.addEventListener("pointerdown", (e) => {
+    const btn = e.target.closest(".dpad-btn");
+    if(!btn) return;
+    e.preventDefault();
+    btn.setPointerCapture?.(e.pointerId);
+    startHold(btn.dataset.dir);
+  });
+
+  dpad.addEventListener("pointerup", (e) => {
+    const btn = e.target.closest(".dpad-btn");
+    if(!btn) return;
+    e.preventDefault();
+    stopHold();
+  });
+
+  dpad.addEventListener("pointercancel", stopHold);
+  dpad.addEventListener("pointerleave", stopHold);
+
+  // Safety: if user scrolls / switches focus
+  window.addEventListener("blur", stopHold);
+})();
+
   </script>
 </body>
 </html>
+
