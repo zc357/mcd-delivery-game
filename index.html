@@ -1,0 +1,1293 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>外送任務遊戲</title>
+  <style>
+    :root{
+      --mcd-red:#DB0007;
+      --mcd-yellow:#FFC72C;
+      --text:#1F1F1F;
+      --muted:#5C5C5C;
+      --border:rgba(0,0,0,.10);
+      --shadow:0 10px 30px rgba(0,0,0,.14);
+      --radius:18px;
+      --focus: 0 0 0 4px rgba(255,199,44,.45);
+      --good:#0f7b3d;
+      --bad:#b00020;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", Arial, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 500px at 15% 0%, rgba(255,199,44,.35), transparent 55%),
+        radial-gradient(900px 500px at 90% 15%, rgba(219,0,7,.25), transparent 60%),
+        linear-gradient(180deg, #fff 0%, #fff7df 55%, #ffffff 100%);
+    }
+    .container{max-width:1100px;margin:0 auto;padding:22px 16px 48px}
+    .hero{
+      position:relative;
+      background: linear-gradient(135deg, var(--mcd-red) 0%, #b60005 60%, #9d0004 100%);
+      color:#fff;
+      border-radius:26px;
+      padding:18px 16px;
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .hero::before{
+      content:"";
+      position:absolute;
+      inset:-80px -120px auto auto;
+      width:320px;height:320px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,199,44,.95), rgba(255,199,44,.25) 55%, transparent 70%);
+      transform: rotate(12deg);
+      pointer-events:none;
+    }
+    .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    .logo{
+      width:46px;height:46px;border-radius:14px;
+      background: linear-gradient(180deg, var(--mcd-yellow), #ffdd6b);
+      display:grid;place-items:center;
+      box-shadow: 0 10px 18px rgba(0,0,0,.18);
+      flex:0 0 auto;
+    }
+    .logo span{font-weight:900;font-size:24px;color:var(--mcd-red);line-height:1}
+    h1{margin:0;font-size:clamp(18px,2.5vw,28px);letter-spacing:.2px}
+    .sub{margin:6px 0 0;color:rgba(255,255,255,.92);line-height:1.6;max-width:95ch}
+    .top-actions{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap}
+    .btn{
+      border:0;border-radius:999px;padding:10px 14px;
+      cursor:pointer;font-weight:900;font-size:13.5px;
+      box-shadow: 0 10px 18px rgba(0,0,0,.10);
+      transition: transform .05s ease, filter .15s ease, box-shadow .15s ease;
+      user-select:none;
+      text-decoration:none;
+      display:inline-flex;align-items:center;justify-content:center;
+      min-height:38px;
+    }
+    .btn:active{transform: translateY(1px)}
+    .btn-primary{background:var(--mcd-yellow);color:#2a2100}
+    .btn-ghost{background:rgba(255,255,255,.88);color:var(--text);border:1px solid var(--border)}
+    .btn:focus-visible{outline:none;box-shadow:var(--focus)}
+
+    .grid{
+      margin-top:14px;
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap:14px;
+      align-items:start;
+    }
+    .card{
+      background: rgba(255,255,255,.92);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:0 10px 26px rgba(0,0,0,.08);
+      overflow:hidden;
+    }
+    .card-h{
+      padding:12px 14px;
+      background: linear-gradient(90deg, rgba(255,199,44,.25), rgba(255,255,255,0));
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+    }
+    .card-h h2{margin:0;font-size:15.5px}
+    .pill{
+      padding:6px 10px;border-radius:999px;
+      font-weight:1000;font-size:12px;
+      border:1px solid rgba(219,0,7,.18);
+      background: rgba(219,0,7,.08);
+      color: var(--mcd-red);
+      white-space:nowrap;
+    }
+    .card-b{padding:14px}
+
+    .hud{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+    }
+    .stat{
+      background:#fff;
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:10px 12px;
+      box-shadow:0 6px 18px rgba(0,0,0,.06);
+    }
+    .stat .k{color:var(--muted);font-size:12.5px;font-weight:900}
+    .stat .v{margin-top:6px;font-size:18px;font-weight:1000;letter-spacing:.2px}
+
+    .progress{
+      margin-top:12px;
+      background:#fff;
+      border:1px solid var(--border);
+      border-radius:999px;
+      overflow:hidden;
+      height:14px;
+      box-shadow:0 6px 18px rgba(0,0,0,.06);
+      position:relative;
+    }
+    .bar{
+      height:100%;
+      width:0%;
+      background: rgba(255,199,44,.85);
+      position:relative;
+      transition: width .25s ease;
+    }
+    .bar::after{
+      content:"";
+      position:absolute; inset:-6px;
+      background: repeating-linear-gradient(45deg, rgba(255,255,255,.35) 0 10px, transparent 10px 20px);
+      transform: translateX(-20%);
+      opacity:.0;
+      pointer-events:none;
+    }
+    .bar.flow::after{
+      opacity:.45;
+      animation: flow 1.1s linear infinite;
+    }
+    @keyframes flow{
+      from{ transform: translateX(-40%); }
+      to{ transform: translateX(40%); }
+    }
+
+    .speedWrap{
+      margin-top:10px;
+      background:#fff;
+      border:1px solid var(--border);
+      border-radius:999px;
+      height:12px;
+      overflow:hidden;
+      box-shadow:0 6px 18px rgba(0,0,0,.06);
+    }
+    .speedBar{
+      height:100%;
+      width:40%;
+      background: rgba(219,0,7,.22);
+      transition: width .25s ease;
+    }
+    .speedBar.fast{ background: rgba(15,123,61,.22); }
+    .speedBar.slow{ background: rgba(176,0,32,.18); }
+
+    .steps{margin-top:12px;display:grid;gap:10px}
+    .step{
+      display:flex;gap:10px;align-items:flex-start;
+      padding:12px;
+      border-radius:16px;
+      border:1px solid var(--border);
+      background:#fff;
+      box-shadow:0 6px 18px rgba(0,0,0,.06);
+      position:relative;
+      overflow:hidden;
+      animation: slideIn .22s ease both;
+    }
+    .icon{
+      width:36px;height:36px;border-radius:14px;
+      display:grid;place-items:center;
+      font-weight:1000;
+      background: rgba(255,199,44,.28);
+      color:#2a2100;
+      flex:0 0 auto;
+    }
+    .step h3{margin:0;font-size:14px}
+    .step p{margin:6px 0 0;color:var(--muted);line-height:1.55;font-size:13px}
+    .step .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+    .mini{
+      border-radius:999px;border:1px solid var(--border);
+      padding:8px 10px;background:rgba(255,255,255,.95);
+      font-weight:1000;font-size:12.5px;cursor:pointer;
+      position:relative;
+      overflow:hidden;
+      transition: transform .05s ease, box-shadow .15s ease;
+    }
+    .mini:active{transform: translateY(1px)}
+    .mini:disabled{opacity:.45;cursor:not-allowed}
+
+    /* Ripple */
+    .mini::after{
+      content:"";
+      position:absolute;
+      width:12px;height:12px;
+      border-radius:999px;
+      background: rgba(255,199,44,.55);
+      top:50%;left:50%;
+      transform: translate(-50%,-50%) scale(0);
+      opacity:0;
+      pointer-events:none;
+    }
+    .mini.ripple::after{
+      opacity:1;
+      animation: ripple .45s ease-out;
+    }
+    @keyframes ripple{
+      from{ transform: translate(-50%,-50%) scale(0); opacity:.7; }
+      to{ transform: translate(-50%,-50%) scale(18); opacity:0; }
+    }
+
+    /* Step visual states + animations */
+    @keyframes slideIn{
+      from{ transform: translateY(6px); opacity:.0; }
+      to  { transform: translateY(0); opacity:1; }
+    }
+    @keyframes pulseGlow{
+      0%   { box-shadow: 0 6px 18px rgba(0,0,0,.06), 0 0 0 0 rgba(255,199,44,.18); }
+      60%  { box-shadow: 0 10px 22px rgba(0,0,0,.10), 0 0 0 10px rgba(255,199,44,.00); }
+      100% { box-shadow: 0 6px 18px rgba(0,0,0,.06), 0 0 0 0 rgba(255,199,44,.00); }
+    }
+    @keyframes shimmer{
+      0%{ transform: translateX(-120%); }
+      100%{ transform: translateX(120%); }
+    }
+    @keyframes pop{
+      0%{ transform: scale(.96); opacity:.4; }
+      60%{ transform: scale(1.03); opacity:1; }
+      100%{ transform: scale(1); }
+    }
+    @keyframes shake{
+      0%{ transform: translateX(0); }
+      25%{ transform: translateX(-4px); }
+      50%{ transform: translateX(4px); }
+      75%{ transform: translateX(-3px); }
+      100%{ transform: translateX(0); }
+    }
+    .step::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      background: linear-gradient(90deg, transparent, rgba(255,199,44,.18), transparent);
+      transform: translateX(-120%);
+      opacity:0;
+      pointer-events:none;
+    }
+    .step.active{
+      border-color: rgba(255,199,44,.55);
+      animation: pulseGlow 1.2s ease-in-out infinite;
+    }
+    .step.active::after{
+      opacity:1;
+      animation: shimmer 1.25s linear infinite;
+    }
+    .step.done{
+      border-color: rgba(15,123,61,.28);
+      background: rgba(15,123,61,.05);
+    }
+    .step.done .icon{
+      background: rgba(15,123,61,.18);
+      color: var(--good);
+    }
+    .step.failed{
+      border-color: rgba(176,0,32,.28);
+      background: rgba(176,0,32,.05);
+    }
+    .step.failed .icon{
+      background: rgba(176,0,32,.15);
+      color: var(--bad);
+    }
+    .step .check{
+      margin-left:auto;
+      display:none;
+      align-items:center;
+      gap:6px;
+      font-weight:1000;
+      color: var(--good);
+      animation: pop .22s ease both;
+      white-space:nowrap;
+    }
+    .step.done .check{display:flex}
+    .step.shake{ animation: shake .35s ease; }
+
+    .msg{
+      margin-top:12px;
+      border-radius:16px;
+      padding:12px;
+      border:1px dashed rgba(0,0,0,.18);
+      background: rgba(255,255,255,.7);
+      color: var(--text);
+      line-height:1.6;
+      font-size:13.5px;
+    }
+    .msg.good{border-color: rgba(15,123,61,.35); background: rgba(15,123,61,.06)}
+    .msg.bad{border-color: rgba(176,0,32,.35); background: rgba(176,0,32,.06)}
+    .tip{margin-top:10px;color:var(--muted);font-size:13px;line-height:1.6}
+
+    .map{
+      position:relative;
+      height: 380px;
+      background:#fff;
+      border:1px solid var(--border);
+      border-radius:18px;
+      box-shadow:0 6px 18px rgba(0,0,0,.06);
+      overflow:hidden;
+    }
+    .lane{
+      position:absolute;inset:0;
+      background:
+        linear-gradient(90deg, rgba(255,199,44,.12), rgba(255,255,255,0) 55%),
+        repeating-linear-gradient(0deg, rgba(0,0,0,.06) 0 2px, transparent 2px 14px);
+      opacity:.9;
+      z-index:1;
+    }
+    .home, .store{
+      position:absolute;
+      width:120px;height:90px;
+      border-radius:18px;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.95);
+      display:flex;flex-direction:column;justify-content:center;
+      padding:10px 12px;
+      box-shadow:0 10px 24px rgba(0,0,0,.08);
+      z-index:4;
+    }
+    .store{left:16px;top:18px}
+    .home{right:16px;bottom:18px}
+    .tag{font-size:12px;color:var(--muted);font-weight:1000}
+    .label{margin-top:6px;font-weight:1000;letter-spacing:.2px}
+
+    .car{
+      position:absolute;
+      width:48px;height:48px;
+      border-radius:18px;
+      border:1px solid rgba(219,0,7,.22);
+      background: rgba(219,0,7,.10);
+      display:grid;place-items:center;
+      font-size:22px;
+      box-shadow: 0 14px 30px rgba(0,0,0,.16);
+      left: 46px;
+      top: 130px;
+      transition: left .10s linear, top .10s linear;
+      z-index:6;
+    }
+
+    .toast{
+      position:absolute;
+      left:12px; right:12px; top:12px;
+      padding:10px 12px;
+      border-radius:16px;
+      border:1px solid rgba(0,0,0,.10);
+      background: rgba(255,255,255,.95);
+      box-shadow: 0 10px 24px rgba(0,0,0,.12);
+      display:none;
+      z-index:8;
+      font-weight:1000;
+      line-height:1.35;
+    }
+    .toast small{
+      display:block;margin-top:6px;
+      font-weight:900;color:var(--muted);
+    }
+
+    /* Obstacles */
+    .obstacle{
+      position:absolute;
+      border-radius:14px;
+      border:1px solid rgba(0,0,0,.14);
+      background: rgba(0,0,0,.06);
+      box-shadow: 0 10px 22px rgba(0,0,0,.10);
+      z-index:3;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:18px;
+      user-select:none;
+    }
+
+    /* Leaderboard */
+    .lb{
+      margin-top:12px;
+      border-radius:18px;
+      border:1px solid var(--border);
+      background:#fff;
+      box-shadow: 0 6px 18px rgba(0,0,0,.06);
+      overflow:hidden;
+    }
+    .lb-h{
+      padding:10px 12px;
+      display:flex;align-items:center;justify-content:space-between;
+      background: linear-gradient(90deg, rgba(255,199,44,.22), rgba(255,255,255,0));
+      font-weight:1000;
+    }
+    .lb-b{padding:12px}
+    .lb-row{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:8px 10px;
+      border-radius:14px;
+      border:1px solid rgba(0,0,0,.06);
+      background: rgba(255,255,255,.95);
+      margin-bottom:8px;
+      font-weight:1000;
+      font-size:13px;
+    }
+    .lb-row:last-child{margin-bottom:0}
+    .lb-muted{color:var(--muted);font-weight:900;font-size:12.5px}
+
+    @media (max-width: 860px){
+      .grid{grid-template-columns:1fr}
+      .map{height: 330px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="row">
+        <div class="logo" aria-hidden="true"><span>M</span></div>
+        <div style="flex:1 1 auto;">
+          <h1>外送任務遊戲：準時送達拿積分</h1>
+          <p class="sub">
+            流程：接單 → 備餐 → 裝車 → 配送 → 送達得分。<br/>
+            高難度規則：時間更緊、車更慢、路況事件干擾；碰到障礙＝立即輸。
+          </p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-primary" id="startBtn" type="button">開始新訂單</button>
+        <button class="btn btn-ghost" id="resetBtn" type="button">重置積分/排行榜</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <div class="card-h">
+          <h2>任務面板</h2>
+          <div class="pill" id="statePill">待機中</div>
+        </div>
+        <div class="card-b">
+          <div class="hud">
+            <div class="stat">
+              <div class="k">倒數時間</div>
+              <div class="v"><span id="timeLeft">--</span> 秒</div>
+            </div>
+            <div class="stat">
+              <div class="k">積分</div>
+              <div class="v" id="score">0</div>
+            </div>
+            <div class="stat">
+              <div class="k">本單難度</div>
+              <div class="v" id="difficulty">--</div>
+            </div>
+            <div class="stat">
+              <div class="k">車速（步長）</div>
+              <div class="v"><span id="speed">--</span></div>
+            </div>
+          </div>
+
+          <div class="progress" aria-label="訂單進度">
+            <div class="bar" id="progressBar"></div>
+          </div>
+
+          <div class="speedWrap" aria-label="速度指示">
+            <div class="speedBar" id="speedBar"></div>
+          </div>
+
+          <div class="steps">
+            <div class="step">
+              <div class="icon">1</div>
+              <div>
+                <h3>接收訂單</h3>
+                <p>確認訂單資訊，系統開始計時。</p>
+              </div>
+              <div class="right">
+                <button class="mini" id="btnAccept" disabled>接單</button>
+              </div>
+              <div class="check">✅ 完成</div>
+            </div>
+
+            <div class="step">
+              <div class="icon">2</div>
+              <div>
+                <h3>準備訂單</h3>
+                <p>高難度：備餐會扣更多時間。</p>
+              </div>
+              <div class="right">
+                <button class="mini" id="btnPrep" disabled>備餐完成</button>
+              </div>
+              <div class="check">✅ 完成</div>
+            </div>
+
+            <div class="step">
+              <div class="icon">3</div>
+              <div>
+                <h3>放進車內</h3>
+                <p>高難度：裝車也會扣更多時間。</p>
+              </div>
+              <div class="right">
+                <button class="mini" id="btnLoad" disabled>裝車完成</button>
+              </div>
+              <div class="check">✅ 完成</div>
+            </div>
+
+            <div class="step">
+              <div class="icon">4</div>
+              <div>
+                <h3>開車配送</h3>
+                <p>方向鍵移動。路況事件＋障礙物（碰到即輸）。</p>
+              </div>
+              <div class="right">
+                <button class="mini" id="btnDrive" disabled>開始開車</button>
+              </div>
+              <div class="check">✅ 完成</div>
+            </div>
+
+            <div class="step">
+              <div class="icon">5</div>
+              <div>
+                <h3>送達完成</h3>
+                <p>到達客戶家後結算得分（剩越多時間分越高）。</p>
+              </div>
+              <div class="right">
+                <button class="mini" id="btnDeliver" disabled>完成送達</button>
+              </div>
+              <div class="check">✅ 完成</div>
+            </div>
+          </div>
+
+          <div class="msg" id="message">
+            點「開始新訂單」後開始。配送階段用方向鍵移動🚗，注意障礙物。
+          </div>
+
+          <div class="tip">
+            路況事件：🚦紅燈（停住）、🌧️下雨（更慢）、🚗塞車（扣秒）。<br/>
+            失敗條件：超時或撞到障礙物（會顯示失敗原因）。
+          </div>
+        </div>
+      </section>
+
+      <aside class="card">
+        <div class="card-h">
+          <h2>配送地圖</h2>
+          <div class="pill" id="mapPill">未出發</div>
+        </div>
+        <div class="card-b">
+          <div class="map" id="map">
+            <div class="lane"></div>
+            <div class="toast" id="toast" aria-live="polite"></div>
+
+            <div class="store" aria-label="門市">
+              <div class="tag">起點</div>
+              <div class="label">麥當勞門市</div>
+            </div>
+
+            <div class="home" aria-label="客戶家">
+              <div class="tag">終點</div>
+              <div class="label">客戶家</div>
+            </div>
+
+            <div class="car" id="car" aria-label="外送車">🚗</div>
+            <div id="obstaclesLayer"></div>
+          </div>
+
+          <div class="tip">
+            配送：按「開始開車」後用方向鍵移動。進入客戶家區域後才能完成送達。
+          </div>
+
+          <div class="lb" aria-label="最高分排行榜">
+            <div class="lb-h">
+              <span>🏆 最高分排行榜</span>
+              <span class="lb-muted">本機保存</span>
+            </div>
+            <div class="lb-b">
+              <div class="lb-row">
+                <span>Best Score</span>
+                <span id="bestScore">0</span>
+              </div>
+              <div class="lb-muted" style="margin:8px 0 8px;">最近 10 筆紀錄</div>
+              <div id="recentList"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    // -------------------- State --------------------
+    const State = {
+      IDLE:"IDLE",
+      READY:"READY",
+      ACCEPTED:"ACCEPTED",
+      PREPPED:"PREPPED",
+      LOADED:"LOADED",
+      DRIVING:"DRIVING",
+      ARRIVED:"ARRIVED",
+      DONE:"DONE",
+      FAILED:"FAILED",
+    };
+
+    const els = {
+      startBtn: document.getElementById("startBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      statePill: document.getElementById("statePill"),
+      mapPill: document.getElementById("mapPill"),
+      timeLeft: document.getElementById("timeLeft"),
+      score: document.getElementById("score"),
+      difficulty: document.getElementById("difficulty"),
+      speed: document.getElementById("speed"),
+      progressBar: document.getElementById("progressBar"),
+      speedBar: document.getElementById("speedBar"),
+      message: document.getElementById("message"),
+      btnAccept: document.getElementById("btnAccept"),
+      btnPrep: document.getElementById("btnPrep"),
+      btnLoad: document.getElementById("btnLoad"),
+      btnDrive: document.getElementById("btnDrive"),
+      btnDeliver: document.getElementById("btnDeliver"),
+      map: document.getElementById("map"),
+      car: document.getElementById("car"),
+      toast: document.getElementById("toast"),
+      obstaclesLayer: document.getElementById("obstaclesLayer"),
+      bestScore: document.getElementById("bestScore"),
+      recentList: document.getElementById("recentList"),
+    };
+
+    const STORAGE_KEY = "mcd_delivery_game_leaderboard_v3_safe_corridor";
+
+    let game = {
+      state: State.IDLE,
+      score: 0,
+
+      timeLimit: 0,
+      timeLeft: 0,
+      timerId: null,
+
+      difficulty: "—",
+      multiplier: 1.0,
+      basePoints: 120,
+
+      drivingEnabled: false,
+
+      // position
+      carX: 46,
+      carY: 130,
+      baseStep: 10,
+      step: 10,
+
+      // events
+      eventId: null,
+      eventActive: false,
+      eventLockUntil: 0, // red light lock
+      slowUntil: 0,      // rain slow
+
+      // obstacles
+      obstacles: [],
+
+      // leaderboard
+      best: 0,
+      recent: [],
+    };
+
+    // -------------------- Step visuals --------------------
+    function allSteps(){
+      return Array.from(document.querySelectorAll(".steps .step"));
+    }
+
+    function clearStepStates(){
+      allSteps().forEach(s => s.classList.remove("done","failed","active","shake"));
+    }
+
+    function setActiveStep(index){
+      const steps = allSteps();
+      steps.forEach((s,i) => {
+        s.classList.remove("active");
+        if(i === index) s.classList.add("active");
+      });
+    }
+
+    function markDone(index){
+      const steps = allSteps();
+      if(steps[index]) steps[index].classList.add("done");
+    }
+
+    function shakeSteps(){
+      allSteps().forEach(s => {
+        s.classList.remove("shake");
+        void s.offsetWidth; // reflow
+        s.classList.add("shake");
+      });
+    }
+
+    function syncStepVisual(){
+      if(game.state === State.IDLE){
+        clearStepStates();
+        return;
+      }
+
+      if(game.state === State.READY){
+        clearStepStates();
+        setActiveStep(0);
+      } else if(game.state === State.ACCEPTED){
+        setActiveStep(1);
+        markDone(0);
+      } else if(game.state === State.PREPPED){
+        setActiveStep(2);
+        markDone(0); markDone(1);
+      } else if(game.state === State.LOADED){
+        setActiveStep(3);
+        markDone(0); markDone(1); markDone(2);
+      } else if(game.state === State.DRIVING){
+        setActiveStep(3);
+        markDone(0); markDone(1); markDone(2);
+      } else if(game.state === State.ARRIVED){
+        setActiveStep(4);
+        markDone(0); markDone(1); markDone(2); markDone(3);
+      } else if(game.state === State.DONE){
+        markDone(0); markDone(1); markDone(2); markDone(3); markDone(4);
+        setActiveStep(4);
+      } else if(game.state === State.FAILED){
+        allSteps().forEach(s => s.classList.add("failed"));
+      }
+    }
+
+    function rippleBtn(btn){
+      if(!btn) return;
+      btn.classList.remove("ripple");
+      void btn.offsetWidth;
+      btn.classList.add("ripple");
+    }
+
+    function updateSpeedBar(){
+      if(!els.speedBar) return;
+      const step = game.step || 1;
+      const min=4, max=14;
+      const pct = Math.max(20, Math.min(100, ((step - min) / (max - min))*80 + 20));
+      els.speedBar.style.width = pct + "%";
+      els.speedBar.classList.remove("fast","slow");
+      if(pct >= 70) els.speedBar.classList.add("fast");
+      else if(pct <= 40) els.speedBar.classList.add("slow");
+    }
+
+    // -------------------- UI helpers --------------------
+    function setPill(text, mode){
+      els.statePill.textContent = text;
+      if(mode === "good"){
+        els.statePill.style.background = "rgba(15,123,61,.10)";
+        els.statePill.style.borderColor = "rgba(15,123,61,.22)";
+        els.statePill.style.color = "var(--good)";
+      } else if(mode === "bad"){
+        els.statePill.style.background = "rgba(176,0,32,.10)";
+        els.statePill.style.borderColor = "rgba(176,0,32,.22)";
+        els.statePill.style.color = "var(--bad)";
+      } else {
+        els.statePill.style.background = "rgba(219,0,7,.08)";
+        els.statePill.style.borderColor = "rgba(219,0,7,.18)";
+        els.statePill.style.color = "var(--mcd-red)";
+      }
+    }
+
+    function setMsg(text, type){
+      els.message.classList.remove("good","bad");
+      if(type) els.message.classList.add(type);
+      els.message.textContent = text;
+    }
+
+    function toast(title, sub){
+      els.toast.style.display = "block";
+      els.toast.innerHTML = `${title}${sub ? `<small>${sub}</small>` : ""}`;
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => {
+        els.toast.style.display = "none";
+      }, 2200);
+    }
+
+    function updateUI(){
+      els.score.textContent = String(game.score);
+      els.timeLeft.textContent = game.timeLeft ? String(game.timeLeft) : "--";
+      els.difficulty.textContent = game.difficulty;
+      els.speed.textContent = game.step ? String(game.step) : "--";
+
+      const progressMap = {
+        [State.IDLE]: 0,
+        [State.READY]: 5,
+        [State.ACCEPTED]: 20,
+        [State.PREPPED]: 45,
+        [State.LOADED]: 65,
+        [State.DRIVING]: 80,
+        [State.ARRIVED]: 90,
+        [State.DONE]: 100,
+        [State.FAILED]: 100,
+      };
+      const w = (progressMap[game.state] ?? 0);
+      els.progressBar.style.width = w + "%";
+      els.progressBar.classList.toggle("flow", game.state === State.DRIVING);
+
+      els.btnAccept.disabled = !(game.state === State.READY);
+      els.btnPrep.disabled = !(game.state === State.ACCEPTED);
+      els.btnLoad.disabled = !(game.state === State.PREPPED);
+      els.btnDrive.disabled = !(game.state === State.LOADED);
+      els.btnDeliver.disabled = !(game.state === State.ARRIVED);
+
+      if(game.state === State.DRIVING) els.mapPill.textContent = "配送中";
+      else if(game.state === State.ARRIVED) els.mapPill.textContent = "已到達";
+      else if(game.state === State.DONE) els.mapPill.textContent = "已完成";
+      else if(game.state === State.FAILED) els.mapPill.textContent = "已失敗";
+      else els.mapPill.textContent = "未出發";
+
+      updateSpeedBar();
+      syncStepVisual();
+      renderLeaderboard();
+    }
+
+    // -------------------- Timer --------------------
+    function stopTimer(){
+      if(game.timerId){
+        clearInterval(game.timerId);
+        game.timerId = null;
+      }
+    }
+
+    function startTimer(){
+      stopTimer();
+      game.timerId = setInterval(() => {
+        if(game.state === State.DONE || game.state === State.FAILED) return;
+        game.timeLeft -= 1;
+        if(game.timeLeft <= 0){
+          game.timeLeft = 0;
+          failOrder("超時", "已超過規定時間，訂單失敗。");
+        }
+        updateUI();
+      }, 1000);
+    }
+
+    // -------------------- Events --------------------
+    function stopEvents(){
+      if(game.eventId){
+        clearInterval(game.eventId);
+        game.eventId = null;
+      }
+      game.eventActive = false;
+      game.eventLockUntil = 0;
+      game.slowUntil = 0;
+      game.step = game.baseStep;
+    }
+
+    function startEvents(){
+      stopEvents();
+      game.eventId = setInterval(() => {
+        if(game.state !== State.DRIVING) return;
+        if(game.eventActive) return;
+
+        const r = Math.random();
+        if(r > 0.48) return; // 稍降：避免必死，但仍頻繁
+
+        game.eventActive = true;
+        const now = Date.now();
+        const pick = Math.random();
+
+        if(pick < 0.34){
+          const lockMs = 5000;
+          game.eventLockUntil = now + lockMs;
+          toast("🚦 紅燈！強制停 5 秒", "方向鍵暫時無效");
+          setMsg("🚦紅燈：強制停 5 秒（方向鍵無效）。");
+          shakeSteps();
+          setTimeout(() => { game.eventActive = false; }, lockMs + 150);
+        } else if(pick < 0.67){
+          const slowMs = 11000;
+          game.slowUntil = now + slowMs;
+          game.step = Math.max(3, Math.floor(game.baseStep * 0.25)); // 下雨更慢
+          toast("🌧️ 下雨路滑！變慢 11 秒", "步長下降");
+          setMsg("🌧️下雨：車速下降 11 秒，注意避障與時間。");
+          shakeSteps();
+          setTimeout(() => { game.eventActive = false; }, 1200);
+        } else {
+          const deduct = (game.difficulty === "尖峰/惡天候") ? 8 : 6;
+          game.timeLeft = Math.max(0, game.timeLeft - deduct);
+          toast("🚗 塞車！扣除秒數", `已扣除 ${deduct} 秒`);
+          setMsg(`🚗塞車延誤：已扣除 ${deduct} 秒。請盡快送達並避開障礙物。`);
+          shakeSteps();
+          game.eventActive = false;
+          if(game.timeLeft === 0){
+            failOrder("超時", "塞車扣秒導致超時，訂單失敗。");
+          }
+        }
+
+        updateUI();
+      }, 3200);
+    }
+
+    function refreshMovementEffects(){
+      const now = Date.now();
+      if(game.slowUntil && now > game.slowUntil){
+        game.slowUntil = 0;
+        game.step = game.baseStep;
+      }
+    }
+
+    // -------------------- Obstacles (safe corridor) --------------------
+    function clearObstacles(){
+      game.obstacles.forEach(o => o.el?.remove());
+      game.obstacles = [];
+    }
+
+    function rectsOverlap(a, b){
+      return !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+    }
+
+    function addObstacle(x,y,w,h,emoji){
+      const el = document.createElement("div");
+      el.className = "obstacle";
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+      el.style.width = w + "px";
+      el.style.height = h + "px";
+      el.textContent = emoji;
+      els.obstaclesLayer.appendChild(el);
+      game.obstacles.push({x,y,w,h,el});
+    }
+
+    function generateObstaclesSafeCorridor(){
+      clearObstacles();
+
+      const mapRect = els.map.getBoundingClientRect();
+      const W = mapRect.width;
+      const H = mapRect.height;
+
+      // Zones
+      const storeZone = { x: 16, y: 18, w: 120, h: 90 };
+      const homeZone  = { x: W - 16 - 120, y: H - 18 - 90, w: 120, h: 90 };
+
+      // Car start area
+      const startZone = { x: 0, y: 100, w: 170, h: 140 };
+
+      // Safe corridor: guarantee path from store to home.
+      // We define a "polyline corridor": go from near start to mid, then to home.
+      // Corridor rectangles (wide lanes) that obstacles must NOT enter.
+      const corridorWidth = 120; // corridor thickness
+      const p1 = { x: 70, y: 150 };
+      const p2 = { x: Math.floor(W * 0.52), y: Math.floor(H * 0.48) };
+      const p3 = { x: W - 170, y: H - 95 };
+
+      function corridorRect(a, b){
+        const x1 = Math.min(a.x, b.x);
+        const y1 = Math.min(a.y, b.y);
+        const x2 = Math.max(a.x, b.x);
+        const y2 = Math.max(a.y, b.y);
+        return {
+          x: x1 - corridorWidth/2,
+          y: y1 - corridorWidth/2,
+          w: (x2 - x1) + corridorWidth,
+          h: (y2 - y1) + corridorWidth
+        };
+      }
+
+      const corridor = [
+        corridorRect(p1, p2),
+        corridorRect(p2, p3),
+      ];
+
+      const pad = 16;
+      const keepouts = [
+        { x: storeZone.x - pad, y: storeZone.y - pad, w: storeZone.w + pad*2, h: storeZone.h + pad*2 },
+        { x: homeZone.x - pad, y: homeZone.y - pad, w: homeZone.w + pad*2, h: homeZone.h + pad*2 },
+        { x: startZone.x, y: startZone.y, w: startZone.w, h: startZone.h },
+        ...corridor.map(c => ({x:c.x, y:c.y, w:c.w, h:c.h})),
+      ];
+
+      // Obstacle count (合理化)
+      const count =
+        (game.difficulty === "一般") ? 4 :
+        (game.difficulty === "繁忙") ? 6 :
+        7;
+
+      const emojis = ["🛑","🚧","🧱","🕳️"];
+
+      let tries = 0;
+      while(game.obstacles.length < count && tries < 1200){
+        tries++;
+
+        const w = 46 + Math.floor(Math.random() * 42); // 46-87
+        const h = 40 + Math.floor(Math.random() * 40); // 40-79
+        const x = 10 + Math.floor(Math.random() * (W - w - 20));
+        const y = 70 + Math.floor(Math.random() * (H - h - 90));
+
+        const candidate = {x,y,w,h};
+
+        if(keepouts.some(k => rectsOverlap(candidate, k))) continue;
+        if(game.obstacles.some(o => rectsOverlap(candidate, o))) continue;
+
+        addObstacle(x,y,w,h, emojis[Math.floor(Math.random()*emojis.length)]);
+      }
+    }
+
+    function carRect(){
+      return { x: game.carX, y: game.carY, w: 48, h: 48 };
+    }
+
+    function checkCollision(){
+      const c = carRect();
+      for(const o of game.obstacles){
+        if(rectsOverlap(c, o)){
+          failOrder("撞到障礙", "你撞到路障了，訂單失敗（碰撞即輸）。");
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // -------------------- Game Flow --------------------
+    function newOrder(){
+      stopTimer();
+      stopEvents();
+
+      // Difficulty roll (高難度但不必死)
+      const roll = Math.random();
+      if(roll < 0.42){
+        game.difficulty = "一般";
+        game.multiplier = 1.0;
+        game.timeLimit = 52;  // 不會一開局必死
+        game.baseStep = 3;
+      } else if(roll < 0.78){
+        game.difficulty = "繁忙";
+        game.multiplier = 1.35;
+        game.timeLimit = 46;
+        game.baseStep =3;
+      } else {
+        game.difficulty = "尖峰/惡天候";
+        game.multiplier = 1.7;
+        game.timeLimit = 40;  // 仍緊，但可玩
+        game.baseStep = 3;    // 很慢
+      }
+
+      game.timeLeft = game.timeLimit;
+      game.state = State.READY;
+      game.drivingEnabled = false;
+
+      // reset car
+      game.carX = 28;
+      game.carY = 95;
+      game.step = game.baseStep;
+      renderCar();
+
+      setTimeout(() => {
+        if(game.state !== State.READY) return;
+        generateObstaclesSafeCorridor();
+      }, 50);
+
+      setPill("等待接單", "normal");
+      setMsg(`新訂單已生成（${game.difficulty}）。高難度：時間緊、車慢、事件干擾；碰撞即輸，但保留一條必通走廊。請按「接單」開始。`);
+      updateUI();
+    }
+
+    function acceptOrder(){
+      game.state = State.ACCEPTED;
+      setPill("已接單", "normal");
+      setMsg("已接單，倒數開始。提示：越快備餐/裝車越能留時間應對紅燈/塞車。");
+      startTimer();
+      updateUI();
+    }
+
+    function prepDone(){
+      const penalty =
+        (game.difficulty === "一般") ? 8 :
+        (game.difficulty === "繁忙") ? 10 :
+        12;
+
+      game.timeLeft = Math.max(0, game.timeLeft - penalty);
+      if(game.timeLeft === 0) return failOrder("超時", "備餐耗時導致超時，訂單失敗。");
+
+      game.state = State.PREPPED;
+      setPill("備餐完成", "normal");
+      setMsg(`備餐完成（耗時-${penalty}s）。下一步：裝車。`);
+      updateUI();
+    }
+
+    function loadDone(){
+      const penalty =
+        (game.difficulty === "一般") ? 6 :
+        (game.difficulty === "繁忙") ? 8 :
+        10;
+
+      game.timeLeft = Math.max(0, game.timeLeft - penalty);
+      if(game.timeLeft === 0) return failOrder("超時", "裝車耗時導致超時，訂單失敗。");
+
+      game.state = State.LOADED;
+      setPill("已裝車", "normal");
+      setMsg(`裝車完成（耗時-${penalty}s）。下一步：開始開車配送（注意路障）。`);
+      updateUI();
+    }
+
+    function startDriving(){
+      game.state = State.DRIVING;
+      game.drivingEnabled = true;
+      setPill("配送中", "normal");
+      setMsg("配送開始：方向鍵移動🚗。紅燈停住、下雨更慢、塞車扣秒；碰到障礙物立即輸。");
+      startEvents();
+      updateUI();
+    }
+
+    function arrived(){
+      game.state = State.ARRIVED;
+      game.drivingEnabled = false;
+      stopEvents();
+      setPill("已到達", "good");
+      setMsg("你已到達客戶家！點「完成送達」結算積分。", "good");
+      updateUI();
+    }
+
+    function deliver(){
+      const speedFactor = 0.45 + (game.timeLeft / game.timeLimit); // 保持高難度但可得分
+      const gained = Math.max(0, Math.round(game.basePoints * game.multiplier * speedFactor));
+
+      game.score += gained;
+      game.state = State.DONE;
+      game.drivingEnabled = false;
+      stopTimer();
+      stopEvents();
+
+      setPill("送達成功", "good");
+      setMsg(`送達成功！獲得 ${gained} 分（剩餘時間加成：${speedFactor.toFixed(2)}）。可再按「開始新訂單」挑戰下一單。`, "good");
+
+      pushRecord({ gained, total: game.score, diff: game.difficulty });
+      updateUI();
+    }
+
+    function failOrder(reasonTag, reasonText){
+      game.state = State.FAILED;
+      game.drivingEnabled = false;
+      stopTimer();
+      stopEvents();
+      setPill("訂單失敗", "bad");
+      setMsg(`【失敗原因：${reasonTag}】${reasonText || "訂單失敗。可按「開始新訂單」重新挑戰。"}`, "bad");
+      updateUI();
+    }
+
+    // -------------------- Map / movement --------------------
+    function renderCar(){
+      els.car.style.left = game.carX + "px";
+      els.car.style.top = game.carY + "px";
+    }
+
+    function clampCar(){
+      const mapRect = els.map.getBoundingClientRect();
+      const maxX = mapRect.width - 48;
+      const maxY = mapRect.height - 48;
+      game.carX = Math.max(0, Math.min(maxX, game.carX));
+      game.carY = Math.max(0, Math.min(maxY, game.carY));
+    }
+
+    function isInsideHome(){
+      const mapRect = els.map.getBoundingClientRect();
+      const homeX = mapRect.width - 16 - 120;
+      const homeY = mapRect.height - 18 - 90;
+
+      const carW = 48, carH = 48;
+      const cx = game.carX, cy = game.carY;
+
+      const overlapX = (cx + carW) > homeX && cx < (homeX + 120);
+      const overlapY = (cy + carH) > homeY && cy < (homeY + 90);
+      return overlapX && overlapY;
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if(!game.drivingEnabled) return;
+      if(game.state !== State.DRIVING) return;
+
+      refreshMovementEffects();
+
+      const now = Date.now();
+      if(game.eventLockUntil && now < game.eventLockUntil){
+        if(e.key.startsWith("Arrow")){
+          e.preventDefault();
+          toast("🚦 等待紅燈…", "暫停移動中");
+        }
+        return;
+      }
+
+      const key = e.key;
+      let moved = false;
+
+      const step = game.step;
+
+      if(key === "ArrowUp"){ game.carY -= step; moved = true; }
+      else if(key === "ArrowDown"){ game.carY += step; moved = true; }
+      else if(key === "ArrowLeft"){ game.carX -= step; moved = true; }
+      else if(key === "ArrowRight"){ game.carX += step; moved = true; }
+
+      if(moved){
+        e.preventDefault();
+        clampCar();
+        renderCar();
+
+        if(checkCollision()) return;
+
+        if(isInsideHome()){
+          arrived();
+        }
+
+        updateUI();
+      }
+    }, {passive:false});
+
+    // -------------------- Leaderboard --------------------
+    function loadBoard(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(!raw) return;
+        const data = JSON.parse(raw);
+        if(typeof data.best === "number") game.best = data.best;
+        if(Array.isArray(data.recent)) game.recent = data.recent.slice(0,10);
+      }catch(_){}
+    }
+
+    function saveBoard(){
+      const data = { best: game.best, recent: game.recent.slice(0,10) };
+      try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }catch(_){}
+    }
+
+    function fmtTime(ts){
+      const d = new Date(ts);
+      const mm = String(d.getMonth()+1).padStart(2,"0");
+      const dd = String(d.getDate()).padStart(2,"0");
+      const hh = String(d.getHours()).padStart(2,"0");
+      const mi = String(d.getMinutes()).padStart(2,"0");
+      return `${mm}/${dd} ${hh}:${mi}`;
+    }
+
+    function pushRecord({gained, total, diff}){
+      const ts = Date.now();
+      game.recent.unshift({ ts, gained, total, diff });
+      game.recent = game.recent.slice(0,10);
+      if(total > game.best) game.best = total;
+      saveBoard();
+    }
+
+    function renderLeaderboard(){
+      els.bestScore.textContent = String(game.best || 0);
+      const list = game.recent;
+      if(!list.length){
+        els.recentList.innerHTML = `<div class="lb-muted">尚無紀錄。完成一次送達後會出現。</div>`;
+        return;
+      }
+      els.recentList.innerHTML = list.map((r, idx) => `
+        <div class="lb-row" title="${r.diff}">
+          <span>#${idx+1} <span class="lb-muted">${fmtTime(r.ts)}</span></span>
+          <span>+${r.gained}（總分 ${r.total}）</span>
+        </div>
+      `).join("");
+    }
+
+    function resetAll(){
+      game.score = 0;
+      game.best = 0;
+      game.recent = [];
+      try{ localStorage.removeItem(STORAGE_KEY); }catch(_){}
+      setMsg("已重置積分與排行榜。可按「開始新訂單」重新挑戰。");
+      updateUI();
+    }
+
+    // -------------------- Wire --------------------
+    els.startBtn.addEventListener("click", () => { rippleBtn(els.startBtn); newOrder(); });
+    els.resetBtn.addEventListener("click", resetAll);
+
+    els.btnAccept.addEventListener("click", () => { rippleBtn(els.btnAccept); acceptOrder(); });
+    els.btnPrep.addEventListener("click", () => { rippleBtn(els.btnPrep); prepDone(); });
+    els.btnLoad.addEventListener("click", () => { rippleBtn(els.btnLoad); loadDone(); });
+    els.btnDrive.addEventListener("click", () => { rippleBtn(els.btnDrive); startDriving(); });
+    els.btnDeliver.addEventListener("click", () => { rippleBtn(els.btnDeliver); deliver(); });
+
+    // -------------------- Init --------------------
+    loadBoard();
+    setPill("待機中", "normal");
+    updateUI();
+    renderCar();
+  </script>
+</body>
+</html>
